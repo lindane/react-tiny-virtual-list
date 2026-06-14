@@ -136,7 +136,7 @@ export default class SizeAndPositionManager {
     currentOffset: number;
     targetIndex: number;
   }): number {
-    if (containerSize <= 0) {
+    if (!Number.isFinite(containerSize) || containerSize <= 0) {
       return 0;
     }
 
@@ -174,6 +174,10 @@ export default class SizeAndPositionManager {
     offset: number;
     overscanCount: number;
   }): {start?: number; stop?: number} {
+    if (!Number.isFinite(containerSize) || containerSize <= 0) {
+      return {};
+    }
+
     const totalSize = this.getTotalSize();
 
     if (totalSize === 0) {

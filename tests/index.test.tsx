@@ -1,9 +1,11 @@
 import * as React from 'react';
 import {render} from 'react-dom';
-import VirtualList from '../src';
+import VirtualList, {ScrollDirection} from '../src';
 
 const HEIGHT = 100;
 const ITEM_HEIGHT = 10;
+const WIDTH = 400;
+const ITEM_WIDTH = 40;
 
 interface ItemAttributes {
   index: number;
@@ -248,6 +250,262 @@ describe('VirtualList', () => {
 
       expect(first.textContent).toContain('Item #10');
       expect(last.textContent).toContain('Item #19');
+    });
+  });
+
+  describe('horizontal scroll direction', () => {
+    function getHorizontalComponent(props = {}) {
+      return (
+        <VirtualList
+          width={WIDTH}
+          height={50}
+          overscanCount={0}
+          itemSize={ITEM_WIDTH}
+          itemCount={100}
+          renderItem={renderItem}
+          scrollDirection={ScrollDirection.HORIZONTAL}
+          {...props}
+        />
+      );
+    }
+
+    it('renders enough children to fill the horizontal view', () => {
+      render(getHorizontalComponent(), node);
+
+      expect(node.querySelectorAll('.item')).toHaveLength(WIDTH / ITEM_WIDTH);
+    });
+
+    it('does not render more children than available', () => {
+      render(getHorizontalComponent({itemCount: 5}), node);
+
+      expect(node.querySelectorAll('.item')).toHaveLength(5);
+    });
+
+    it('scrolls to the correct item with scrollToIndex', () => {
+      render(getHorizontalComponent({scrollToIndex: 20}), node);
+
+      expect(node.textContent).toContain('Item #20');
+    });
+
+    it('scrolls to the correct position for :scrollToAlignment "start"', () => {
+      render(
+        getHorizontalComponent({
+          scrollToAlignment: 'start',
+          scrollToIndex: 20,
+        }),
+        node,
+      );
+
+      // 100 items * 40 item width = 4,000 total; 10 items visible at a time (400/40)
+      expect(node.textContent).toContain('Item #20');
+      expect(node.textContent).toContain('Item #29');
+    });
+
+    it('scrolls to the correct position for :scrollToAlignment "end"', () => {
+      render(
+        getHorizontalComponent({scrollToIndex: 99}),
+        node,
+      );
+      render(
+        getHorizontalComponent({
+          scrollToAlignment: 'end',
+          scrollToIndex: 20,
+        }),
+        node,
+      );
+
+      // 100 items * 40 item width = 4,000 total; 10 items visible at a time
+      expect(node.textContent).toContain('Item #11');
+      expect(node.textContent).toContain('Item #20');
+    });
+
+    it('scrolls to the correct position for :scrollToAlignment "center"', () => {
+      render(
+        getHorizontalComponent({scrollToIndex: 99}),
+        node,
+      );
+      render(
+        getHorizontalComponent({
+          scrollToAlignment: 'center',
+          scrollToIndex: 20,
+        }),
+        node,
+      );
+
+      expect(node.textContent).toContain('Item #15');
+      expect(node.textContent).toContain('Item #25');
+    });
+
+    it('renders correctly with scrollOffset', () => {
+      render(
+        getHorizontalComponent({
+          scrollOffset: ITEM_WIDTH * 5,
+        }),
+        node,
+      );
+      const items = node.querySelectorAll('.item');
+      const first = items[0];
+      const last = items[items.length - 1];
+
+      expect(first.textContent).toContain('Item #5');
+      expect(last.textContent).toContain('Item #14');
+    });
+  });
+
+  describe('string dimension props', () => {
+    it('renders correctly when height is passed as a string', () => {
+      render(
+        getComponent({height: String(HEIGHT)}),
+        node,
+      );
+
+      expect(node.querySelectorAll('.item')).toHaveLength(HEIGHT / ITEM_HEIGHT);
+    });
+
+    it('renders correctly when width is passed as a string in horizontal mode', () => {
+      render(
+        <VirtualList
+          width={String(WIDTH)}
+          height={50}
+          overscanCount={0}
+          itemSize={ITEM_WIDTH}
+          itemCount={100}
+          renderItem={renderItem}
+          scrollDirection={ScrollDirection.HORIZONTAL}
+        />,
+        node,
+      );
+
+      expect(node.querySelectorAll('.item')).toHaveLength(WIDTH / ITEM_WIDTH);
+    });
+
+    it('scrollToIndex works correctly with string height', () => {
+      render(
+        getComponent({height: String(HEIGHT), scrollToIndex: 49}),
+        node,
+      );
+
+      expect(node.textContent).toContain('Item #49');
+    });
+
+    it('scrollToAlignment "center" works correctly with string width', () => {
+      render(
+        <VirtualList
+          width={String(WIDTH)}
+          height={50}
+          overscanCount={0}
+          itemSize={ITEM_WIDTH}
+          itemCount={100}
+          renderItem={renderItem}
+          scrollDirection={ScrollDirection.HORIZONTAL}
+          scrollToIndex={99}
+        />,
+        node,
+      );
+      render(
+        <VirtualList
+          width={String(WIDTH)}
+          height={50}
+          overscanCount={0}
+          itemSize={ITEM_WIDTH}
+          itemCount={100}
+          renderItem={renderItem}
+          scrollDirection={ScrollDirection.HORIZONTAL}
+          scrollToAlignment="center"
+          scrollToIndex={20}
+        />,
+        node,
+      );
+
+      expect(node.textContent).toContain('Item #15');
+      expect(node.textContent).toContain('Item #25');
+    });
+
+    it('falls back to 0 for non-numeric string dimensions', () => {
+      render(
+        getComponent({height: 'auto'}),
+        node,
+      );
+
+      // With containerSize=0, no items should be rendered
+      expect(node.querySelectorAll('.item')).toHaveLength(0);
+    });
+  });
+
+  describe('scrollDirection switching', () => {
+    it('recomputes correctly when switching from vertical to horizontal', () => {
+      // First render vertically
+      render(getComponent({scrollToIndex: 50}), node);
+      expect(node.textContent).toContain('Item #50');
+
+      // Switch to horizontal with appropriate dimensions
+      render(
+        <VirtualList
+          width={WIDTH}
+          height={50}
+          overscanCount={0}
+          itemSize={ITEM_WIDTH}
+          itemCount={100}
+          renderItem={renderItem}
+          scrollDirection={ScrollDirection.HORIZONTAL}
+          scrollToIndex={20}
+        />,
+        node,
+      );
+
+      expect(node.textContent).toContain('Item #20');
+      expect(node.querySelectorAll('.item')).toHaveLength(WIDTH / ITEM_WIDTH);
+    });
+
+    it('recomputes correctly when switching from horizontal to vertical', () => {
+      // First render horizontally
+      render(
+        <VirtualList
+          width={WIDTH}
+          height={50}
+          overscanCount={0}
+          itemSize={ITEM_WIDTH}
+          itemCount={100}
+          renderItem={renderItem}
+          scrollDirection={ScrollDirection.HORIZONTAL}
+          scrollToIndex={20}
+        />,
+        node,
+      );
+      expect(node.textContent).toContain('Item #20');
+
+      // Switch to vertical
+      render(getComponent({scrollToIndex: 50}), node);
+
+      expect(node.textContent).toContain('Item #50');
+      expect(node.querySelectorAll('.item')).toHaveLength(HEIGHT / ITEM_HEIGHT);
+    });
+
+    it('clears style cache when direction changes', () => {
+      // Render vertically first
+      render(getComponent({scrollToIndex: 5}), node);
+      expect(node.textContent).toContain('Item #5');
+
+      // Switch to horizontal - styles must be recomputed for new direction
+      render(
+        <VirtualList
+          width={WIDTH}
+          height={50}
+          overscanCount={0}
+          itemSize={ITEM_WIDTH}
+          itemCount={100}
+          renderItem={renderItem}
+          scrollDirection={ScrollDirection.HORIZONTAL}
+          scrollOffset={0}
+        />,
+        node,
+      );
+
+      const items = node.querySelectorAll('.item');
+      // Items should exist and be rendered with horizontal layout
+      expect(items.length).toBeGreaterThan(0);
+      // With scrollOffset reset to 0, the first visible item should be Item #0
+      expect(items[0].textContent).toContain('Item #0');
     });
   });
 });

@@ -39,3 +39,23 @@ export const oppositeMarginProp = {
   [DIRECTION.VERTICAL]: 'marginBottom',
   [DIRECTION.HORIZONTAL]: 'marginRight',
 };
+
+/**
+ * Resolves the numeric container size from props based on the scroll direction.
+ * Parses string values (e.g. "400") to numbers. Returns 0 if the value is not
+ * a finite number (e.g. "100%", "auto", undefined).
+ */
+export function getContainerSize(
+  props: {height?: number | string; width?: number | string},
+  scrollDirection: DIRECTION = DIRECTION.VERTICAL,
+): number {
+  const value = props[sizeProp[scrollDirection]];
+
+  if (value == null) {
+    return 0;
+  }
+
+  const parsed = typeof value === 'string' ? parseFloat(value) : value;
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
