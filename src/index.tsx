@@ -5,6 +5,7 @@ import {
   ALIGNMENT,
   DIRECTION,
   SCROLL_CHANGE_REASON,
+  getStickyZIndex,
   marginProp,
   oppositeMarginProp,
   positionProp,
@@ -89,11 +90,6 @@ const STYLE_ITEM: {
   top: 0,
   left: 0,
   width: '100%',
-};
-
-const STYLE_STICKY_ITEM = {
-  ...STYLE_ITEM,
-  position: 'sticky' as ItemPosition,
 };
 
 export default class VirtualList extends React.PureComponent<Props, State> {
@@ -270,6 +266,11 @@ export default class VirtualList extends React.PureComponent<Props, State> {
   recomputeSizes(startIndex = 0) {
     this.styleCache = {};
     this.sizeAndPositionManager.resetItem(startIndex);
+    // When resetting from index 0, fully invalidate cached offsets so that
+    // findNearestItem never reads stale SizeAndPosition data.
+    if (startIndex === 0) {
+      this.sizeAndPositionManager.invalidateCache();
+    }
   }
 
   render() {
@@ -305,11 +306,17 @@ export default class VirtualList extends React.PureComponent<Props, State> {
     };
 
     if (stickyIndices != null && stickyIndices.length !== 0) {
-      stickyIndices.forEach((index: number) =>
+      // Filter out-of-bounds sticky indices to avoid SizeAndPositionManager errors.
+      // Sort ascending so rank order matches visual (lower-index = lower zIndex).
+      const validSticky = stickyIndices
+        .filter((i: number) => i >= 0 && i < itemCount)
+        .sort((a: number, b: number) => a - b);
+
+      validSticky.forEach((index: number, rank: number) =>
         items.push(
           renderItem({
             index,
-            style: this.getStyle(index, true),
+            style: this.getStyle(index, true, rank),
           }),
         ),
       );
@@ -396,7 +403,7 @@ export default class VirtualList extends React.PureComponent<Props, State> {
     return Array.isArray(itemSize) ? itemSize[index] : itemSize;
   }
 
-  private getStyle(index: number, sticky: boolean) {
+  private getStyle(index: number, sticky: boolean, rank: number = 0) {
     const style = this.styleCache[index];
 
     if (style) {
@@ -409,18 +416,27 @@ export default class VirtualList extends React.PureComponent<Props, State> {
       offset,
     } = this.sizeAndPositionManager.getSizeAndPositionForIndex(index);
 
-    return (this.styleCache[index] = sticky
-      ? {
-          ...STYLE_STICKY_ITEM,
-          [sizeProp[scrollDirection]]: size,
-          [marginProp[scrollDirection]]: offset,
-          [oppositeMarginProp[scrollDirection]]: -(offset + size),
-          zIndex: 1,
-        }
-      : {
-          ...STYLE_ITEM,
-          [sizeProp[scrollDirection]]: size,
-          [positionProp[scrollDirection]]: offset,
-        });
+    if (sticky) {
+      const isVertical = scrollDirection === DIRECTION.VERTICAL;
+
+      return (this.styleCache[index] = {
+        position: 'sticky' as ItemPosition,
+        // Cross-axis: pin to start
+        ...(isVertical ? {left: 0} : {top: 0}),
+        // Scroll-axis: override inherited 0 with 'auto' so margin-based offset works
+        ...(isVertical ? {top: 'auto' as any} : {left: 'auto' as any}),
+        width: isVertical ? '100%' : size,
+        height: isVertical ? size : undefined,
+        [marginProp[scrollDirection]]: offset,
+        [oppositeMarginProp[scrollDirection]]: -(offset + size),
+        zIndex: getStickyZIndex(rank),
+      });
+    }
+
+    return (this.styleCache[index] = {
+      ...STYLE_ITEM,
+      [sizeProp[scrollDirection]]: size,
+      [positionProp[scrollDirection]]: offset,
+    });
   }
 }

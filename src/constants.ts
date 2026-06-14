@@ -39,3 +39,18 @@ export const oppositeMarginProp = {
   [DIRECTION.VERTICAL]: 'marginBottom',
   [DIRECTION.HORIZONTAL]: 'marginRight',
 };
+
+/**
+ * Base zIndex for sticky items. Each sticky item receives
+ * STICKY_Z_INDEX_BASE + its positional rank in the sorted stickyIndices array,
+ * ensuring that later (higher-index) sticky items visually stack above earlier ones.
+ */
+export const STICKY_Z_INDEX_BASE = 1;
+
+/**
+ * Returns the zIndex for a sticky item given its rank (0-based position)
+ * within the sorted sticky indices array.
+ */
+export function getStickyZIndex(rank: number): number {
+  return STICKY_Z_INDEX_BASE + rank;
+}

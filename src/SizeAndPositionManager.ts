@@ -218,6 +218,16 @@ export default class SizeAndPositionManager {
   }
 
   /**
+   * Fully invalidate all cached size/position data.
+   * Call this when item sizes or count change to ensure findNearestItem()
+   * and other consumers never read stale offset values.
+   */
+  invalidateCache() {
+    this.itemSizeAndPositionData = {};
+    this.lastMeasuredIndex = -1;
+  }
+
+  /**
    * Searches for the item (index) nearest the specified offset.
    *
    * If no exact match is found the next lowest item index will be returned.

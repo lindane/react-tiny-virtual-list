@@ -98,6 +98,154 @@ describe('VirtualList', () => {
           stickyIndices.length,
         );
       });
+
+      it('filters out sticky indices that exceed itemCount without throwing', () => {
+        const oobSticky = [0, 5, 100, 500, 999];
+        const validOOB = oobSticky.filter(i => i >= 0 && i < 20);
+
+        function oobRenderer({index, style}) {
+          return renderItem({
+            index,
+            style,
+            className: validOOB.includes(index) ? 'item sticky' : 'item',
+          });
+        }
+
+        // itemCount=20 → indices 100, 500, 999 are out-of-bounds
+        expect(() => {
+          render(
+            getComponent({
+              itemCount: 20,
+              stickyIndices: oobSticky,
+              renderItem: oobRenderer,
+            }),
+            node,
+          );
+        }).not.toThrow();
+
+        // Only indices 0 and 5 are within itemCount=20
+        expect(node.querySelectorAll('.sticky')).toHaveLength(2);
+      });
+
+      it('filters out negative sticky indices', () => {
+        const negSticky = [-5, -1, 0, 3];
+        const validNeg = negSticky.filter(i => i >= 0 && i < 10);
+
+        function negRenderer({index, style}) {
+          return renderItem({
+            index,
+            style,
+            className: validNeg.includes(index) ? 'item sticky' : 'item',
+          });
+        }
+
+        expect(() => {
+          render(
+            getComponent({
+              itemCount: 10,
+              stickyIndices: negSticky,
+              renderItem: negRenderer,
+            }),
+            node,
+          );
+        }).not.toThrow();
+
+        // Only 0 and 3 are valid
+        expect(node.querySelectorAll('.sticky')).toHaveLength(2);
+      });
+
+      it('renders zero sticky items when all indices are out of bounds', () => {
+        const allOOB = [100, 200, 300];
+
+        function oobRenderer({index, style}) {
+          return renderItem({
+            index,
+            style,
+            className: 'item',
+          });
+        }
+
+        expect(() => {
+          render(
+            getComponent({
+              itemCount: 5,
+              stickyIndices: allOOB,
+              renderItem: oobRenderer,
+            }),
+            node,
+          );
+        }).not.toThrow();
+
+        expect(node.querySelectorAll('.sticky')).toHaveLength(0);
+      });
+
+      it('assigns incrementing zIndex to sticky items based on index order', () => {
+        const sticky = [5, 0, 20]; // intentionally unsorted
+        // After filtering/sorting inside VirtualList, order is [0, 5, 20]
+
+        function captureRenderer({index, style}) {
+          return renderItem({
+            index,
+            style,
+            className: sticky.includes(index) ? 'item sticky' : 'item',
+          });
+        }
+
+        render(
+          getComponent({
+            itemCount: 50,
+            stickyIndices: sticky,
+            renderItem: captureRenderer,
+          }),
+          node,
+        );
+
+        // Collect zIndex from rendered sticky items only
+        const stickyEls = node.querySelectorAll('.sticky');
+        const zIndexes = Array.from(stickyEls).map(
+          el => (el as HTMLElement).style.zIndex,
+        );
+
+        // Sorted sticky order is [0, 5, 20] → zIndex should be 1, 2, 3
+        expect(zIndexes).toEqual(['1', '2', '3']);
+      });
+
+      it('handles itemCount reduction gracefully with existing sticky indices', () => {
+        const sticky = [0, 10, 20, 30];
+
+        function reducerer({index, style}) {
+          return renderItem({
+            index,
+            style,
+            className: sticky.includes(index) ? 'item sticky' : 'item',
+          });
+        }
+
+        // First render with itemCount=50 (all sticky valid)
+        render(
+          getComponent({
+            itemCount: 50,
+            stickyIndices: sticky,
+            renderItem: reducerer,
+          }),
+          node,
+        );
+        expect(node.querySelectorAll('.sticky')).toHaveLength(4);
+
+        // Re-render with itemCount=15 → only 0 and 10 are valid
+        expect(() => {
+          render(
+            getComponent({
+              itemCount: 15,
+              stickyIndices: sticky,
+              renderItem: reducerer,
+            }),
+            node,
+          );
+        }).not.toThrow();
+
+        expect(node.querySelectorAll('.sticky')).toHaveLength(2);
+      });
     });
   });
 
