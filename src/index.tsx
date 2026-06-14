@@ -224,6 +224,21 @@ export default class VirtualList extends React.PureComponent<Props, State> {
         ),
         scrollChangeReason: SCROLL_CHANGE_REASON.REQUESTED,
       });
+    } else if (nextProps.itemCount < itemCount) {
+      // itemCount decreased without new scroll props — clamp offset to new valid range
+      const totalSize = this.sizeAndPositionManager.getTotalSize();
+      const containerSize =
+        nextProps[sizeProp[nextProps.scrollDirection || DIRECTION.VERTICAL]] ||
+        0;
+      const maxOffset = Math.max(0, totalSize - containerSize);
+      const currentOffset = (this.state && this.state.offset) || 0;
+
+      if (currentOffset > maxOffset) {
+        this.setState({
+          offset: maxOffset,
+          scrollChangeReason: SCROLL_CHANGE_REASON.REQUESTED,
+        });
+      }
     }
   }
 
@@ -256,7 +271,7 @@ export default class VirtualList extends React.PureComponent<Props, State> {
     const {scrollDirection = DIRECTION.VERTICAL} = this.props;
 
     if (index < 0 || index >= itemCount) {
-      index = 0;
+      index = Math.max(0, itemCount - 1);
     }
 
     return this.sizeAndPositionManager.getUpdatedOffsetForIndex({

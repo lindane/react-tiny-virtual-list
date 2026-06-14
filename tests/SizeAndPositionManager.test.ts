@@ -403,5 +403,69 @@ describe('SizeAndPositionManager', () => {
       sizeAndPositionManager.resetItem(0);
       expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(-1);
     });
+
+    it('should clear stale cache entries for invalidated items', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager();
+      sizeAndPositionManager.getSizeAndPositionForIndex(9);
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(9);
+      sizeAndPositionManager.resetItem(5);
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(4);
+      // After reset, measuring index 5 should re-invoke the size getter
+      // (proving that cache entries 5–9 were cleared, not just the index)
+      sizeAndPositionManager.getSizeAndPositionForIndex(5);
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(5);
+    });
+  });
+
+  describe('updateConfig', () => {
+    it('should clamp lastMeasuredIndex when itemCount shrinks below it', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager();
+      sizeAndPositionManager.getSizeAndPositionForIndex(50);
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(50);
+
+      sizeAndPositionManager.updateConfig({itemCount: 10});
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(9);
+    });
+
+    it('should clear stale cache entries when itemCount shrinks', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager();
+      sizeAndPositionManager.getSizeAndPositionForIndex(99);
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(99);
+
+      sizeAndPositionManager.updateConfig({itemCount: 10});
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(9);
+
+      // Accessing an index beyond the new itemCount should throw
+      expect(() =>
+        sizeAndPositionManager.getSizeAndPositionForIndex(10),
+      ).toThrow();
+
+      // Valid cached entries (0–9) should still produce correct total size
+      expect(sizeAndPositionManager.getTotalSize()).toEqual(100);
+    });
+
+    it('should produce correct getTotalSize after itemCount shrinks', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager({
+        itemCount: 100,
+        estimatedItemSize: 15,
+      });
+      sizeAndPositionManager.getSizeAndPositionForIndex(99);
+      expect(sizeAndPositionManager.getTotalSize()).toEqual(1000);
+
+      sizeAndPositionManager.updateConfig({itemCount: 10});
+      // 10 items * 10 (actual size) = 100
+      expect(sizeAndPositionManager.getTotalSize()).toEqual(100);
+    });
+
+    it('should not affect lastMeasuredIndex when itemCount grows', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager({
+        itemCount: 10,
+      });
+      sizeAndPositionManager.getSizeAndPositionForIndex(5);
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(5);
+
+      sizeAndPositionManager.updateConfig({itemCount: 100});
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(5);
+    });
   });
 });

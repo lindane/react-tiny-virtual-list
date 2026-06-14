@@ -44,6 +44,18 @@ export default class SizeAndPositionManager {
     estimatedItemSize,
   }: Partial<Options>) {
     if (itemCount != null) {
+      if (itemCount < this.itemCount) {
+        // Clamp lastMeasuredIndex to new valid range
+        if (this.lastMeasuredIndex >= itemCount) {
+          this.lastMeasuredIndex = itemCount - 1;
+        }
+        // Clear stale cache entries for removed items
+        for (const key of Object.keys(this.itemSizeAndPositionData)) {
+          if (Number(key) >= itemCount) {
+            delete this.itemSizeAndPositionData[Number(key)];
+          }
+        }
+      }
       this.itemCount = itemCount;
     }
 
@@ -215,6 +227,12 @@ export default class SizeAndPositionManager {
    */
   resetItem(index: number) {
     this.lastMeasuredIndex = Math.min(this.lastMeasuredIndex, index - 1);
+    // Clear stale cache entries for invalidated items
+    for (const key of Object.keys(this.itemSizeAndPositionData)) {
+      if (Number(key) > this.lastMeasuredIndex) {
+        delete this.itemSizeAndPositionData[Number(key)];
+      }
+    }
   }
 
   /**

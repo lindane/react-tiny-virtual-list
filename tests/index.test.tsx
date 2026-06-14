@@ -209,6 +209,25 @@ describe('VirtualList', () => {
 
       expect(node.textContent).toContain('Item #9');
     });
+
+    it('clamps out-of-bounds scrollToIndex to last valid item', () => {
+      render(getComponent({scrollToIndex: 999, itemCount: 10}), node);
+
+      expect(node.textContent).toContain('Item #9');
+    });
+
+    it('clamps scroll offset when itemCount decreases without scrollToIndex', () => {
+      // Scroll deep into a large list
+      render(getComponent({scrollOffset: 4000, itemCount: 500}), node);
+
+      // Shrink the list — offset should clamp to new valid range
+      render(getComponent({itemCount: 10}), node);
+
+      // With 10 items * 10px = 100px total, container is 100px → max offset is 0
+      const items = node.querySelectorAll('.item');
+      expect(items.length).toBeGreaterThan(0);
+      expect(items[0].textContent).toContain('Item #0');
+    });
   });
 
   describe(':scrollOffset property', () => {
