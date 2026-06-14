@@ -5,6 +5,7 @@ import {
   ALIGNMENT,
   DIRECTION,
   SCROLL_CHANGE_REASON,
+  STICKY_Z_INDEX_BASE,
   marginProp,
   oppositeMarginProp,
   positionProp,
@@ -89,11 +90,6 @@ const STYLE_ITEM: {
   top: 0,
   left: 0,
   width: '100%',
-};
-
-const STYLE_STICKY_ITEM = {
-  ...STYLE_ITEM,
-  position: 'sticky' as ItemPosition,
 };
 
 export default class VirtualList extends React.PureComponent<Props, State> {
@@ -305,11 +301,15 @@ export default class VirtualList extends React.PureComponent<Props, State> {
     };
 
     if (stickyIndices != null && stickyIndices.length !== 0) {
-      stickyIndices.forEach((index: number) =>
+      const validStickyIndices = stickyIndices
+        .filter((i) => i >= 0 && i < itemCount)
+        .sort((a, b) => a - b);
+
+      validStickyIndices.forEach((index: number, stickyOrder: number) =>
         items.push(
           renderItem({
             index,
-            style: this.getStyle(index, true),
+            style: this.getStyle(index, true, STICKY_Z_INDEX_BASE + stickyOrder),
           }),
         ),
       );
@@ -321,7 +321,12 @@ export default class VirtualList extends React.PureComponent<Props, State> {
 
     if (typeof start !== 'undefined' && typeof stop !== 'undefined') {
       for (let index = start; index <= stop; index++) {
-        if (stickyIndices != null && stickyIndices.includes(index)) {
+        if (
+          stickyIndices != null &&
+          stickyIndices.includes(index) &&
+          index >= 0 &&
+          index < itemCount
+        ) {
           continue;
         }
 
@@ -396,7 +401,7 @@ export default class VirtualList extends React.PureComponent<Props, State> {
     return Array.isArray(itemSize) ? itemSize[index] : itemSize;
   }
 
-  private getStyle(index: number, sticky: boolean) {
+  private getStyle(index: number, sticky: boolean, stickyZIndex?: number) {
     const style = this.styleCache[index];
 
     if (style) {
@@ -409,18 +414,25 @@ export default class VirtualList extends React.PureComponent<Props, State> {
       offset,
     } = this.sizeAndPositionManager.getSizeAndPositionForIndex(index);
 
-    return (this.styleCache[index] = sticky
-      ? {
-          ...STYLE_STICKY_ITEM,
-          [sizeProp[scrollDirection]]: size,
-          [marginProp[scrollDirection]]: offset,
-          [oppositeMarginProp[scrollDirection]]: -(offset + size),
-          zIndex: 1,
-        }
-      : {
-          ...STYLE_ITEM,
-          [sizeProp[scrollDirection]]: size,
-          [positionProp[scrollDirection]]: offset,
-        });
+    if (sticky) {
+      const isVertical = scrollDirection === DIRECTION.VERTICAL;
+
+      return (this.styleCache[index] = {
+        position: 'sticky' as ItemPosition,
+        top: isVertical ? 0 : undefined,
+        left: isVertical ? 0 : 0,
+        width: isVertical ? '100%' : size,
+        height: isVertical ? size : undefined,
+        [marginProp[scrollDirection]]: offset,
+        [oppositeMarginProp[scrollDirection]]: -(offset + size),
+        zIndex: stickyZIndex != null ? stickyZIndex : STICKY_Z_INDEX_BASE,
+      });
+    }
+
+    return (this.styleCache[index] = {
+      ...STYLE_ITEM,
+      [sizeProp[scrollDirection]]: size,
+      [positionProp[scrollDirection]]: offset,
+    });
   }
 }

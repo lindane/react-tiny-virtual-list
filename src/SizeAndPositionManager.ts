@@ -214,7 +214,13 @@ export default class SizeAndPositionManager {
    * It will not immediately perform any calculations; they'll be performed the next time getSizeAndPositionForIndex() is called.
    */
   resetItem(index: number) {
+    const prevLastMeasuredIndex = this.lastMeasuredIndex;
     this.lastMeasuredIndex = Math.min(this.lastMeasuredIndex, index - 1);
+
+    // Remove stale position data so findNearestItem cannot read outdated offsets
+    for (let i = this.lastMeasuredIndex + 1; i <= prevLastMeasuredIndex; i++) {
+      delete this.itemSizeAndPositionData[i];
+    }
   }
 
   /**

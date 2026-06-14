@@ -39,3 +39,5 @@ export const oppositeMarginProp = {
   [DIRECTION.VERTICAL]: 'marginBottom',
   [DIRECTION.HORIZONTAL]: 'marginRight',
 };
+
+export const STICKY_Z_INDEX_BASE = 1;

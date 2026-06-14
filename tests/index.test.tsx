@@ -98,6 +98,65 @@ describe('VirtualList', () => {
           stickyIndices.length,
         );
       });
+
+      it('does not throw when stickyIndices contains out-of-bounds indices', () => {
+        const outOfBoundsStickyIndices = [0, 10, 200, 999];
+
+        expect(() => {
+          render(
+            getComponent({
+              itemCount: 50,
+              stickyIndices: outOfBoundsStickyIndices,
+              renderItem: ({index, style}) =>
+                renderItem({
+                  index,
+                  style,
+                  className: outOfBoundsStickyIndices.includes(index)
+                    ? 'item sticky'
+                    : 'item',
+                }),
+            }),
+            node,
+          );
+        }).not.toThrow();
+
+        // Only indices 0 and 10 are valid (< itemCount of 50)
+        expect(node.querySelectorAll('.sticky')).toHaveLength(2);
+      });
+
+      it('assigns ascending zIndex to sticky items by index order', () => {
+        const orderedStickyIndices = [0, 10, 20];
+
+        render(
+          getComponent({
+            itemCount: 100,
+            stickyIndices: orderedStickyIndices,
+            renderItem: ({index, style}) => (
+              <div
+                className={
+                  orderedStickyIndices.includes(index)
+                    ? 'item sticky'
+                    : 'item'
+                }
+                key={index}
+                style={style}
+              >
+                Item #{index}
+              </div>
+            ),
+          }),
+          node,
+        );
+
+        const stickyItems = node.querySelectorAll('.sticky');
+        const zIndices = Array.from(stickyItems).map(
+          (el) => (el as HTMLElement).style.zIndex,
+        );
+        // zIndex should be strictly increasing
+        for (let i = 1; i < zIndices.length; i++) {
+          expect(Number(zIndices[i])).toBeGreaterThan(Number(zIndices[i - 1]));
+        }
+      });
     });
   });
 
