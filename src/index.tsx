@@ -5,6 +5,7 @@ import {
   ALIGNMENT,
   DIRECTION,
   SCROLL_CHANGE_REASON,
+  getContainerSize,
   marginProp,
   oppositeMarginProp,
   positionProp,
@@ -175,6 +176,7 @@ export default class VirtualList extends React.PureComponent<Props, State> {
       estimatedItemSize,
       itemCount,
       itemSize,
+      scrollDirection,
       scrollOffset,
       scrollToAlignment,
       scrollToIndex,
@@ -186,6 +188,10 @@ export default class VirtualList extends React.PureComponent<Props, State> {
       nextProps.itemCount !== itemCount ||
       nextProps.itemSize !== itemSize ||
       nextProps.estimatedItemSize !== estimatedItemSize;
+
+    if (nextProps.scrollDirection !== scrollDirection) {
+      this.recomputeSizes();
+    }
 
     if (nextProps.itemSize !== itemSize) {
       this.sizeAndPositionManager.updateConfig({
@@ -261,7 +267,7 @@ export default class VirtualList extends React.PureComponent<Props, State> {
 
     return this.sizeAndPositionManager.getUpdatedOffsetForIndex({
       align: scrollToAlignment,
-      containerSize: this.props[sizeProp[scrollDirection]],
+      containerSize: getContainerSize(scrollDirection, this.props),
       currentOffset: (this.state && this.state.offset) || 0,
       targetIndex: index,
     });
@@ -293,7 +299,7 @@ export default class VirtualList extends React.PureComponent<Props, State> {
     } = this.props;
     const {offset} = this.state;
     const {start, stop} = this.sizeAndPositionManager.getVisibleRange({
-      containerSize: this.props[sizeProp[scrollDirection]] || 0,
+      containerSize: getContainerSize(scrollDirection, this.props),
       offset,
       overscanCount,
     });

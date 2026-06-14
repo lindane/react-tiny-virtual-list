@@ -1,6 +1,6 @@
 import * as React from 'react';
 import {render} from 'react-dom';
-import VirtualList from '../src';
+import VirtualList, {ScrollDirection} from '../src';
 
 const HEIGHT = 100;
 const ITEM_HEIGHT = 10;
@@ -248,6 +248,153 @@ describe('VirtualList', () => {
 
       expect(first.textContent).toContain('Item #10');
       expect(last.textContent).toContain('Item #19');
+    });
+  });
+
+  describe('horizontal scrolling', () => {
+    it('renders enough children to fill the view in horizontal mode', () => {
+      render(
+        getComponent({
+          scrollDirection: ScrollDirection.HORIZONTAL,
+          width: 200,
+          height: 50,
+          itemSize: 20,
+        }),
+        node,
+      );
+
+      expect(node.querySelectorAll('.item')).toHaveLength(200 / 20);
+    });
+
+    it('scrolls to the correct index in horizontal mode', () => {
+      render(
+        getComponent({
+          scrollDirection: ScrollDirection.HORIZONTAL,
+          width: 100,
+          height: 50,
+          itemSize: 10,
+          scrollToIndex: 49,
+          scrollToAlignment: 'start',
+        }),
+        node,
+      );
+
+      expect(node.textContent).toContain('Item #49');
+    });
+
+    it('clears style cache when scrollDirection changes', () => {
+      render(
+        getComponent({
+          scrollDirection: ScrollDirection.VERTICAL,
+          height: 100,
+          itemSize: 10,
+        }),
+        node,
+      );
+
+      const verticalItems = node.querySelectorAll('.item');
+      expect(verticalItems.length).toBeGreaterThan(0);
+
+      render(
+        getComponent({
+          scrollDirection: ScrollDirection.HORIZONTAL,
+          width: 100,
+          height: 50,
+          itemSize: 10,
+        }),
+        node,
+      );
+
+      const horizontalItems = node.querySelectorAll('.item');
+      expect(horizontalItems.length).toBeGreaterThan(0);
+      expect(horizontalItems).toHaveLength(100 / 10);
+    });
+
+    it('uses scrollToAlignment correctly in horizontal mode', () => {
+      render(
+        getComponent({
+          scrollDirection: ScrollDirection.HORIZONTAL,
+          width: 100,
+          height: 50,
+          itemSize: 10,
+          scrollToIndex: 49,
+          scrollToAlignment: 'end',
+        }),
+        node,
+      );
+
+      expect(node.textContent).toContain('Item #49');
+      expect(node.textContent).toContain('Item #40');
+    });
+  });
+
+  describe('string sizes', () => {
+    it('renders correctly when height is a string number', () => {
+      render(
+        getComponent({
+          height: '100',
+          itemSize: 10,
+        }),
+        node,
+      );
+
+      expect(node.querySelectorAll('.item')).toHaveLength(100 / 10);
+    });
+
+    it('renders correctly when width is a string number in horizontal mode', () => {
+      render(
+        getComponent({
+          scrollDirection: ScrollDirection.HORIZONTAL,
+          width: '200',
+          height: 50,
+          itemSize: 20,
+        }),
+        node,
+      );
+
+      expect(node.querySelectorAll('.item')).toHaveLength(200 / 20);
+    });
+
+    it('scrollToIndex works with string height', () => {
+      render(
+        getComponent({
+          height: '100',
+          itemSize: 10,
+          scrollToIndex: 50,
+          scrollToAlignment: 'start',
+        }),
+        node,
+      );
+
+      expect(node.textContent).toContain('Item #50');
+    });
+
+    it('scrollToAlignment center works with string width in horizontal mode', () => {
+      render(
+        getComponent({
+          scrollDirection: ScrollDirection.HORIZONTAL,
+          width: '100',
+          height: 50,
+          itemSize: 10,
+          scrollToIndex: 49,
+          scrollToAlignment: 'center',
+        }),
+        node,
+      );
+
+      expect(node.textContent).toContain('Item #49');
+    });
+
+    it('renders no items when height is a non-numeric string', () => {
+      render(
+        getComponent({
+          height: 'auto',
+          itemSize: 10,
+        }),
+        node,
+      );
+
+      expect(node.querySelectorAll('.item')).toHaveLength(0);
     });
   });
 });

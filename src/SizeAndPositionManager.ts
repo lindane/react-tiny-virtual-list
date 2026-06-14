@@ -136,7 +136,7 @@ export default class SizeAndPositionManager {
     currentOffset: number;
     targetIndex: number;
   }): number {
-    if (containerSize <= 0) {
+    if (containerSize <= 0 || !isFinite(containerSize)) {
       return 0;
     }
 
@@ -176,7 +176,7 @@ export default class SizeAndPositionManager {
   }): {start?: number; stop?: number} {
     const totalSize = this.getTotalSize();
 
-    if (totalSize === 0) {
+    if (totalSize === 0 || !isFinite(containerSize) || containerSize <= 0) {
       return {};
     }
 
