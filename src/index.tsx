@@ -256,7 +256,7 @@ export default class VirtualList extends React.PureComponent<Props, State> {
     const {scrollDirection = DIRECTION.VERTICAL} = this.props;
 
     if (index < 0 || index >= itemCount) {
-      index = 0;
+      index = Math.max(0, itemCount - 1);
     }
 
     return this.sizeAndPositionManager.getUpdatedOffsetForIndex({

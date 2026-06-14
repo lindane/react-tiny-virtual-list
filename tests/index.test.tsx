@@ -209,6 +209,16 @@ describe('VirtualList', () => {
 
       expect(node.textContent).toContain('Item #9');
     });
+
+    it('renders only valid items when itemCount shrinks after scrollToIndex', () => {
+      render(getComponent({scrollToIndex: 200}), node);
+      render(getComponent({scrollToIndex: 200, itemCount: 5}), node);
+
+      const items = node.querySelectorAll('.item');
+      expect(items).toHaveLength(5);
+      expect(node.textContent).toContain('Item #4');
+      expect(node.textContent).not.toContain('Item #5');
+    });
   });
 
   describe(':scrollOffset property', () => {

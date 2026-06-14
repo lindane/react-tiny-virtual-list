@@ -44,6 +44,16 @@ export default class SizeAndPositionManager {
     estimatedItemSize,
   }: Partial<Options>) {
     if (itemCount != null) {
+      if (itemCount < this.itemCount) {
+        // When itemCount shrinks, clamp lastMeasuredIndex and purge stale cache
+        this.lastMeasuredIndex = Math.min(
+          this.lastMeasuredIndex,
+          itemCount - 1,
+        );
+        for (let i = itemCount; i < this.itemCount; i++) {
+          delete this.itemSizeAndPositionData[i];
+        }
+      }
       this.itemCount = itemCount;
     }
 

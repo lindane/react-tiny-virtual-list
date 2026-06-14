@@ -371,6 +371,63 @@ describe('SizeAndPositionManager', () => {
     });
   });
 
+  describe('updateConfig', () => {
+    it('should clamp lastMeasuredIndex when itemCount shrinks', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager({
+        itemCount: 100,
+      });
+      sizeAndPositionManager.getSizeAndPositionForIndex(50);
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(50);
+
+      sizeAndPositionManager.updateConfig({itemCount: 10});
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(9);
+    });
+
+    it('should purge stale cache entries when itemCount shrinks', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager({
+        itemCount: 100,
+      });
+      sizeAndPositionManager.getSizeAndPositionForIndex(20);
+
+      sizeAndPositionManager.updateConfig({itemCount: 10});
+
+      // Items within the new range should still be accessible
+      expect(sizeAndPositionManager.getSizeAndPositionForIndex(9)).toEqual({
+        offset: 90,
+        size: 10,
+      });
+
+      // Items beyond the new range should throw
+      expect(() =>
+        sizeAndPositionManager.getSizeAndPositionForIndex(10),
+      ).toThrow();
+    });
+
+    it('should return correct total size after itemCount shrinks', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager({
+        itemCount: 100,
+      });
+      // Measure all 100 items
+      sizeAndPositionManager.getSizeAndPositionForIndex(99);
+      expect(sizeAndPositionManager.getTotalSize()).toEqual(1000);
+
+      sizeAndPositionManager.updateConfig({itemCount: 10});
+      // 10 items * 10 size = 100
+      expect(sizeAndPositionManager.getTotalSize()).toEqual(100);
+    });
+
+    it('should not alter lastMeasuredIndex when itemCount grows', () => {
+      const {sizeAndPositionManager} = getItemSizeAndPositionManager({
+        itemCount: 10,
+      });
+      sizeAndPositionManager.getSizeAndPositionForIndex(9);
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(9);
+
+      sizeAndPositionManager.updateConfig({itemCount: 100});
+      expect(sizeAndPositionManager.getLastMeasuredIndex()).toEqual(9);
+    });
+  });
+
   describe('resetItem', () => {
     it('should clear size and position metadata for the specified index and all items after it', () => {
       const {sizeAndPositionManager} = getItemSizeAndPositionManager();
